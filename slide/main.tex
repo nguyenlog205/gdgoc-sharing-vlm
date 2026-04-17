@@ -1,0 +1,86 @@
+\documentclass[9pt,aspectratio=169]{beamer}
+
+% --- Theme Selection ---
+\usetheme[progressbar=frametitle]{metropolis}
+
+% --- Packages ---
+\usepackage{appendixnumberbeamer}
+\usepackage{booktabs}
+\usepackage[scale=0.9]{sourcecodepro} % Clean mono font for code
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{cleveref}
+
+
+% --- Custom Colors (Minimalist Tech Palette) ---
+\definecolor{darkblue}{RGB}{15, 35, 70} % Deep Navy
+\definecolor{lightblue}{RGB}{0, 122, 204} % Accent blue for progress bars
+
+\setbeamercolor{palette primary}{fg=white, bg=darkblue}
+\setbeamercolor{frametitle}{fg=white, bg=darkblue}
+\setbeamercolor{progress bar}{fg=lightblue, bg=gray!20}
+\setbeamercolor{background canvas}{bg=white}
+
+% --- Title Metadata ---
+\title{From Motivation of Visual Language Models to CLIP model}
+\subtitle{\textit{Bridging vision and language with state-transition models}}
+\author{\textbf{Long Nguyen-Hoang}}
+\institute{Department of AI Development | GDGoC - UIT}
+\date{} % Leave empty to remove the date from the title page
+
+% --- Clean UI Tweaks ---
+% \setbeamertemplate{navigation symbols}{} % Remove those tiny icons at the bottom
+\setbeamertemplate{footline}[frame number] % Only show page numbers
+
+% --- Custom block style for highlights --- 
+\newenvironment{highlightblock}[1]{%
+  \setbeamercolor{block body}{bg=darkblue!85, fg=white}
+  \setbeamercolor{block title}{bg=lightblue, fg=darkblue}
+  \setbeamertemplate{blocks}[rounded][shadow=false] 
+  \begin{block}{#1}%
+}{\end{block}}
+
+\newenvironment{insightblock}[1]{%
+  \setbeamercolor{block body}{bg=darkblue!5, fg=darkblue!80}
+  \setbeamercolor{block title}{bg=darkblue!10, fg=darkblue}
+  \setbeamertemplate{blocks}[rounded][shadow=false]
+  \begin{block}{#1}%
+}{\end{block}}
+
+\newenvironment{lightblock}{%
+    \setbeamercolor{postit}{fg=darkblue,bg=darkblue!8} 
+    \begin{beamercolorbox}[sep=1em,wd=\textwidth,rounded=true]{postit}
+}{%
+    \end{beamercolorbox}
+}
+
+\newenvironment{warningblock}[1]{%
+  \setbeamercolor{block body}{bg=yellow!15, fg=black}
+  \setbeamercolor{block title}{bg=yellow!60!orange!40, fg=orange!60!black}
+  \setbeamertemplate{blocks}[rounded][shadow=false]
+  \begin{block}{#1}%
+}{\end{block}}
+
+\begin{document}
+
+{
+  % Minimalist Title Page (no progress bar here)
+  \setbeamertemplate{footline}{} 
+  \begin{frame}
+    \titlepage
+  \end{frame}
+}
+
+\input{src/chapter_00.tex}
+\begin{frame}{Outline}
+  \setbeamertemplate{section in toc}[sections numbered]
+  \tableofcontents[hideallsubsections]
+\end{frame}
+
+% Your content chapters
+
+\input{src/chapter_01.tex}
+\input{src/chapter_02.tex}
+\input{src/chapter_03.tex}
+\input{src/chapter_nn.tex}
+\end{document}

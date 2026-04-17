@@ -1,0 +1,307 @@
+\section{Core mechanism of the Vision Language Models}
+
+% ====================================================
+% The three components of a VLM
+% ====================================================
+\begin{frame}{The three components of a VLM}
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\textwidth]{img/chapter_02/vlm_architecture.jpg}
+    \caption{High-level architecture of a typical Vision Language Model \textit{(source: \href{https://www.geeksforgeeks.org/}{GeeksforGeeks})}}
+\end{figure}
+\begin{block}{How they work together}
+    \begin{enumerate}
+        \item Vision encoder extracts visual features from the image.
+        \item Projector maps those features into the LLM's embedding space.
+        \item LLM takes both visual and text tokens, then autoregressively produces the answer.
+    \end{enumerate}
+\end{block}
+\begin{flushleft}
+    \small
+    \textit{Note: The given architecture is a simplified abstraction for modular VLMs only.}
+\end{flushleft}
+\end{frame}
+
+\begin{frame}{Choice between modular vs native multimodal architectures}
+
+\begin{highlightblock}{The efficiency argument}
+    \vspace{0.04cm}
+    Training a \textit{foundation model} from scratch is computationally prohibitive. By utilizing \textbf{frozen experts}, we significantly reduce the parameter space required for optimization.
+\end{highlightblock}
+
+\begin{columns}[T]
+\column{0.48\textwidth}
+\textbf{Modular architectures} \\
+Treat the \textbf{vision encoder} and \textbf{LLM} as separate entities, allowing:
+\begin{itemize}
+    \item \textbf{Scalability}: Easily swapping a 7B LLM for a 70B version
+    \item \textbf{Efficiency}: Utilized the pretrained knowledge, only the projector $\phi$ is trained.
+\end{itemize}
+
+\column{0.48\textwidth}
+\textbf{Native multimodal architectures} \\
+Models like \textbf{Fuyu} or \textbf{Chameleon} learn vision and text in a single unified transformer.
+\begin{itemize}
+    \item \textbf{Pros}: Better understanding; no modality gap.
+    \item \textbf{Cons}: Massive compute cost; more complex to train.
+\end{itemize}
+\end{columns}
+
+
+\begin{insightblock}{Insight}
+    \vspace{0.04cm}
+    The modular approach is more practical for most applications, while native multimodal models are still an active research area for pushing the boundaries of performance.
+\end{insightblock}
+\end{frame}
+
+% ====================================================
+% Details of the mechanism
+% ====================================================
+
+% ----------------------------------------------------
+% Step 1: Encoding modalities
+\begin{frame}{Step 1 | Encoding utilizing pretrained experts}
+
+\begin{block}{What this step does?}
+    \vspace{0.05cm}
+    \begin{highlightblock}{Encoders are pretrained experts}
+        The input image and text prompt are each processed by \textbf{specialized pretrained encoders}:
+        \begin{itemize}
+            \item \textbf{Vision encoder} (e.g., CLIP-ViT) → extracts visual features.
+            \item \textbf{Language encoder} (the LLM's own embedding layer) → converts text tokens into embeddings.
+        \end{itemize}
+    \end{highlightblock}
+    The outputs are high-level \textit{semantic features} ready for alignment.
+\end{block}
+
+\begin{insightblock}{Why use pretrained experts?}
+    \begin{itemize}
+        \item Vision encoders are trained on billions of images; LLMs on trillions of text tokens. \textbf{They already capture rich representations} of their respective modalities.
+        \item Training a VLM from scratch would \textbf{require massive multimodal data and computational resources} for the same performance.
+    \end{itemize}
+\end{insightblock}
+\end{frame}
+
+\begin{frame}{Step 1 | Encoding modalities}
+\begin{insightblock}{Output: Semantic features}
+    \centering
+    Vision: $\mathbf{v}_1, \dots, \mathbf{v}_k$ (each $\in \mathbb{R}^{d_{\text{vis}}}$) \quad Text: $\mathbf{t}_1, \dots, \mathbf{t}_m$ (each $\in \mathbb{R}^{d_{\text{llm}}}$) \\
+    \small{These features capture \textit{meaning}, not raw pixels or characters.}
+\end{insightblock}
+
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Vision Encoder (image $\rightarrow$ visual features)}
+    \begin{itemize}
+        \item Converts pixels into embeddings.
+        \item Common: CLIP-ViT, ResNet, SigLIP
+    \end{itemize}
+\end{block}
+
+\column{0.48\textwidth}
+\begin{block}{Linguistic Encoder (text $\rightarrow$ token embeddings)}
+    \begin{itemize}
+        \item Converts prompt into embeddings.
+        \item Common: BERT tokenizer, GPT-2 tokenizer
+    \end{itemize}
+\end{block}
+\end{columns}
+
+\centering\includegraphics[width=0.5\textwidth]{img/chapter_02/encoder_components.png}
+\end{frame}
+
+
+% ----------------------------------------------------
+% Step 2: Projector – Aligning vision to language
+\begin{frame}{Step 2 | Projector}
+
+\begin{block}{Why do we need a projector?}
+    \vspace{0.05cm}
+    Vision features and text embeddings live in \textbf{different vector spaces}:
+    \begin{itemize}
+        \item Vision encoder output: $\mathbb{R}^{d_{\text{vis}}}$ (e.g., 768)
+        \item LLM input space: $\mathbb{R}^{d_{\text{llm}}}$ (e.g., 4096)
+    \end{itemize}
+    \begin{highlightblock}{The role of the projector}
+        A learnable function $\phi: \mathbb{R}^{d_{\text{vis}}} \rightarrow \mathbb{R}^{d_{\text{llm}}}$ that maps visual features into the LLM's embedding space. The projector learns to \textbf{align} them.
+    \end{highlightblock}
+\end{block}
+
+\begin{insightblock}{Key training insight}
+    In common practice, the projector is the \textbf{only component trained from scratch}. Vision encoder and LLM remain frozen, preserving their pre-trained capabilities.
+\end{insightblock}
+
+\end{frame}
+
+
+% \begin{frame}{Step 2 | Types of projectors}
+
+%     \vspace{0.35cm}
+%     \begin{columns}[T]
+%     \column{0.48\textwidth}
+%     \textbf{a. Linear projector}
+%     \begin{itemize}
+%         \item Simple linear layer: $\phi(\mathbf{v}) = W\mathbf{v} + b$
+%         \item Pros: Fast, fewer parameters.
+%         \item Cons: May not capture complex relationships.
+%     \end{itemize}   
+%     \column{0.48\textwidth}
+%     \textbf{b. Non-linear projector}
+%     \begin{itemize}
+%         \item MLP with activation: $\phi(\mathbf{v}) = \sigma(W\mathbf{v} + b)$
+%         \item Pros: More expressive, can capture complex mappings.
+%         \item Cons: More parameters, risk of overfitting.
+%     \end{itemize}
+%     \end{columns}
+
+% \end{frame}
+
+\begin{frame}{Step 2 | Types of projectors}
+
+\begin{columns}[T]
+\column{0.32\textwidth}
+\textbf{a. Linear projector}
+\begin{itemize}
+    \item $\phi(\mathbf{v}) = W\mathbf{v} + b$
+    \item Pros: Fast, few params ($\sim$3M).
+    \item Cons: Linear only, less expressive.
+\end{itemize}
+
+\column{0.32\textwidth}
+\textbf{b. MLP (non-linear)}
+\begin{itemize}
+    \item $\phi(\mathbf{v}) = \sigma(W_2\sigma(W_1\mathbf{v}+b_1)+b_2)$
+    \item Pros: Captures complex mappings.
+    \item Cons: More params ($\sim$8M), overfitting risk.
+\end{itemize}
+
+\column{0.32\textwidth}
+\textbf{c. Q-Former (BLIP-2)}
+\begin{itemize}
+    \item Learnable queries + cross-attention
+    \item Pros: Compresses visual info effectively.
+    \item Cons: Heavy ($\sim$100M params), slower.
+\end{itemize}
+\end{columns}
+
+\vspace{0.3cm}
+\begin{insightblock}{Trade-offs in projector design}
+    \centering
+    \begin{tabular}{l c c c}
+        \toprule
+        Type & Parameters & Expressivity & Speed \\
+        \midrule
+        Linear & Low & Low & Fast \\
+        MLP & Medium & Medium & Medium \\
+        Q-Former & High & High & Slow \\
+        \bottomrule
+    \end{tabular}
+\end{insightblock}
+\end{frame}
+
+\begin{frame}{Step 2 | Training the projector}
+
+\begin{highlightblock}{The alignment stage}
+    \textbf{Goal:} Teach the projector to convert visual features into tokens that the frozen LLM can understand. The projector acts as a learned translator from \textbf{\textit{vision space}} to \textbf{\textit{language space}}.
+\end{highlightblock}
+\vspace{0.15cm}
+\centering
+\begin{tikzpicture}[scale=0.7, transform shape,
+    block/.style={rectangle, draw=darkblue, thick, rounded corners, minimum height=0.8cm, align=center, minimum width=1.8cm},
+    frozen/.style={fill=lightblue!10},
+    train/.style={fill=lightblue!40},
+    arrow/.style={-stealth, thick, darkblue}]
+
+    % Nodes placed manually (explicit coordinates)
+    \node[block, frozen] (img) at (0,0) {Image};
+    \node[block, frozen] (enc) at (2.5,0) {Vision\\Encoder};
+    \node[block, train] (proj) at (5.0,0) {Projector};
+    \node[block, frozen] (llm) at (7.5,0) {LLM};
+    \node[block] (loss) at (10.0,0) {Loss};
+
+    % Arrows
+    \draw[arrow] (img) -- (enc);
+    \draw[arrow] (enc) -- (proj);
+    \draw[arrow] (proj) -- (llm);
+    \draw[arrow] (llm) -- (loss);
+
+    % Labels below (manual positions)
+    \node at (2.5,-0.8) {\tiny frozen};
+    \node at (5.0,-0.8) {\tiny \textbf{trainable}};
+    \node at (7.5,-0.8) {\tiny frozen};
+\end{tikzpicture}
+
+
+\end{frame}
+
+% ----------------------------------------------------
+% Latent space alignment and token concatenation
+\begin{frame}{Step 3 | Decoding and generating answers}
+
+\begin{insightblock}{Input to the LLM}
+    \vspace{0.05cm}
+    A \textbf{concatenated sequence}:
+    \[
+    [\mathbf{z}_1, \mathbf{z}_2, \dots, \mathbf{z}_k] \; \oplus \; [\text{token embeddings of user's question}]
+    \]
+    where $\mathbf{z}_i$ are the projected visual features (now in LLM space).
+\end{insightblock}
+
+\centering
+\begin{tikzpicture}[scale=0.7, transform shape,
+    tok/.style={rectangle, draw=darkblue, thick, fill=lightblue!20, minimum width=0.5cm, minimum height=0.5cm, font=\tiny}]
+
+    % Visual tokens (manual positions)
+    \node[tok] (z1) at (0,0) {$\mathbf{z}_1$};
+    \node[tok] (z2) at (0.8,0) {$\mathbf{z}_2$};
+    \node[tok] (z3) at (1.6,0) {$\mathbf{z}_3$};
+    \node at (2.4,0) {\dots};
+    \node[tok] (zk) at (3.2,0) {$\mathbf{z}_k$};
+
+    % Text tokens (user question)
+    \node[tok] (t1) at (4.2,0) {$t_1$};
+    \node[tok] (t2) at (5.0,0) {$t_2$};
+    \node at (5.8,0) {\dots};
+    \node[tok] (tm) at (6.6,0) {$t_m$};
+
+    % Arrows down to LLM
+    \foreach \x in {0,0.8,1.6,3.2,4.2,5.0,6.6} {
+        \draw[->, thick, darkblue] (\x,-0.5) -- (\x,-1.0);
+    }
+
+    % LLM box
+    \draw[thick, darkblue, rounded corners] (-0.6,-1.2) rectangle (7.2,-2.0);
+    \node at (3.3,-1.6) {Transformer Decoder (LLM)};
+
+    % Output arrow
+    \draw[->, thick, darkblue] (3.3,-2.2) -- (3.3,-2.8);
+    \node at (3.3,-3.2) {Generated text token by token};
+\end{tikzpicture}
+
+\vspace{0.2cm}
+\begin{insightblock}{Autoregressive generation}
+    \vspace{0.05cm}
+    The LLM predicts the next token conditioned on \textbf{all previous tokens} (both visual and text) until a stop condition is met.
+\end{insightblock}
+
+\end{frame}
+
+
+
+
+\begin{frame}{Step 3 | Key difference from standard LLM decoding}
+\begin{exampleblock}{Standard LLM}
+    \vspace{0.05cm}
+    Only text tokens: $[t_1, t_2, \dots, t_m]$. Each token attends only to previous text tokens (causal mask).
+\end{exampleblock}
+\begin{exampleblock}{VLM Decoding}
+    \vspace{0.05cm}
+    Visual tokens $[\mathbf{z}_1, \dots, \mathbf{z}_k]$ are prepended as \textbf{pseudo-text tokens}. \\
+    Text tokens attend to \textit{all} visual tokens and previous text tokens.
+\end{exampleblock}
+
+\begin{insightblock}{Key insight}
+    Visual tokens are treated as \textbf{pseudo-text tokens} prepended to the prompt. The LLM can repeatedly "look back" at the image while generating each new word. 
+\end{insightblock}
+
+\end{frame}

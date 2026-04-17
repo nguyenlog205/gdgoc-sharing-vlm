@@ -1,0 +1,386 @@
+\section{An application of multimodal model: CLIP model}
+
+% -----------------------------------------
+% State the problem
+\begin{frame}{The problem with traditional computer vision}
+\begin{warningblock}{The problem with traditional computer vision}
+    \begin{itemize}
+        \item Trained to predict a fixed set of classes (e.g., 1000 ImageNet labels); Requires hundreds of thousands of manually labeled images per concept.
+        \item Cannot leverage the richness of natural language.
+    \end{itemize}
+\end{warningblock}
+
+\begin{alertblock}{The core question}
+    \vspace{0.04cm}
+    Can we learn visual concepts directly from \textbf{natural language} instead of fixed labels?
+\end{alertblock}
+\begin{center}
+    \includegraphics[width=0.8\textwidth]{img/chapter_03/vlm-example.png}
+\end{center}
+\end{frame}
+
+
+% -----------------------------------------
+% CLIP overview
+\begin{frame}{CLIP - Learning visual concepts from natural language}
+\begin{lightblock}
+    \textit{Contrastive Language-Image Pretraining (CLIP): Bridging the gap between \textbf{computer vision} and \textbf{natural language understanding} with a simple yet powerful architecture.}
+\end{lightblock}
+
+\begin{exampleblock}{CLIP's solution (OpenAI, 2021)}
+    \begin{itemize}
+        \item \textbf{Core idea:} Learn visual features directly from \textbf{natural language} instead of fixed, hand-labeled categories.
+        \item \textbf{Training data:} 400 million (image, text caption) pairs collected from the internet.
+        \item \textbf{Outcome:} A foundational model that captures the \textbf{semantic alignment} between images and their textual descriptions.
+    \end{itemize}
+\end{exampleblock}
+
+\begin{alertblock}{Why CLIP matters?}
+    \vspace{0.04cm}
+    CLIP enables \textbf{zero-shot classification} (recognizing objects without seeing examples); Serves as the vision backbone for generative models like \textbf{DALL-E} and \textbf{Stable Diffusion}.
+\end{alertblock}
+
+\end{frame}
+
+\begin{frame}{CLIP - Original paper}
+    To read more about CLIP, check out the original paper: \url{https://arxiv.org/abs/2103.00020}.
+    \begin{center}
+        \includegraphics[width=0.8\textwidth]{img/chapter_03/CLIP_paper_screenshort.jpg}
+    \end{center}
+\end{frame}
+
+
+% -----------------------------------------
+% CLIP architecture
+
+\begin{frame}{CLIP architecture}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{CLIP architecture}
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{img/chapter_03/clip_architecture.jpg}
+    \end{center}
+\end{block}
+\column{0.48\textwidth}
+\begin{insightblock}{Image encoder}
+    \begin{itemize}
+        \item Maps an image to a feature vector.
+        \item Architectures: ViT (Vision Transformer) or ResNet.
+        \item Output: $\mathbf{I} \in \mathbb{R}^{d}$
+    \end{itemize}
+\end{insightblock}
+\begin{insightblock}{Text encoder}
+    \begin{itemize}
+        \item Maps a text passage to a feature vector.
+        \item Architecture: Transformer (like GPT but smaller).
+        \item Output: $\mathbf{T} \in \mathbb{R}^{d}$
+    \end{itemize}
+\end{insightblock}
+\end{columns}
+
+\begin{highlightblock}{Training goal}
+    Pull matching (image, text) pairs close in the embedding space, push non-matching pairs apart.
+\end{highlightblock}
+\end{frame}
+
+
+% ========================================
+% Training objective
+% ========================================
+\begin{frame}{CLIP training objective}
+\begin{highlightblock}{Core idea: Contrastive learning}
+    Given a batch of $N$ (image, text) pairs, train the model to predict which text matches which image.
+\end{highlightblock}
+
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Step 1: Compute similarity matrix}
+    For each image vector $\mathbf{I}_i$ and text vector $\mathbf{T}_j$:
+    \[
+    s_{ij} = \frac{\mathbf{I}_i \cdot \mathbf{T}_j}{\|\mathbf{I}_i\| \|\mathbf{T}_j\|} \quad \text{(cosine similarity)}
+    \]
+    This yields an $N \times N$ matrix where diagonal entries $s_{ii}$ are positive pairs.
+\end{block}
+
+\column{0.48\textwidth}
+\begin{block}{Step 2: Symmetric loss function}
+    \begin{itemize}
+        \item Image→Text: cross-entropy loss treating $s_{i,:}$ as logits, correct label $i$.
+        \item Text→Image: similarly, cross-entropy loss on $s_{:,j}$.
+        \item Final loss = average of both.
+    \end{itemize}
+\end{block}
+\end{columns}
+
+\begin{insightblock}{Intuitive explanation}
+    The model learns to maximize similarity for the $N$ correct pairs (diagonal) while minimizing similarity for the $N^2 - N$ incorrect pairs (off-diagonal). This is called \textbf{contrastive learning}.
+\end{insightblock}
+\end{frame}
+
+
+
+
+
+
+
+
+\begin{frame}{CLIP training objective | Contrastive learning - Setup}
+
+\begin{insightblock}{Setup}
+    A batch of $N$ (image, text) pairs. Image encoder produces $\mathbf{I}_1, \dots, \mathbf{I}_N$. Text encoder produces $\mathbf{T}_1, \dots, \mathbf{T}_N$. 
+    Now compute $s_{ij} = \mathbf{I}_i \cdot \mathbf{T}_j$ for all $i,j$. Diagonal entries $s_{ii}$ correspond to correct pairs. Off-diagonal entries $s_{ij}$ for $i \neq j$ correspond to incorrect pairs.
+\end{insightblock}
+
+\begin{center}
+    \includegraphics[width=0.55\textwidth]{img/chapter_03/clip_architecture.jpg}
+\end{center}
+\end{frame}
+
+
+
+
+
+\begin{frame}{CLIP training objective | Contrastive learning - Similarity score}
+
+\begin{highlightblock}{Similarity score}
+
+For a batch of $N$ image–text pairs:
+\begin{itemize}
+    \item $I_i$ = normalized embedding of image $i$ (unit vector)
+    \item $T_j$ = normalized embedding of text $j$ (unit vector)
+\end{itemize}
+The \textbf{Cousine similarity score} between $I_i$ and $T_j$ is given by:
+\[
+s_{i,j} = \frac{I_i \cdot T_j}{\tau}
+\]
+
+where:
+\begin{itemize}
+    \item $I_i \cdot T_j$ = cosine similarity (range $-1$ to $+1$).
+    \item $\tau$ = temperature (learnable, scales the similarity).
+\end{itemize}
+\end{highlightblock}
+
+\begin{insightblock}{Insights}
+    \begin{itemize}
+        \item The final similarity scores $s_{i,j}$ are used as logits for the contrastive loss. 
+        \item Higher $s_{i,i}$ (correct pairs) should lead to higher probabilities, while lower $s_{i,j}$ for $i \neq j$ (incorrect pairs) should lead to lower probabilities.
+    \end{itemize}    
+\end{insightblock}
+\end{frame}
+
+
+
+
+
+
+
+\begin{frame}{CLIP training objective | Contrastive learning - Loss function}
+
+\begin{insightblock}{Revision: From similarity scores to probabilities with softmax}
+For a fixed image $i$, the similarity scores $s_{i,1}, s_{i,2}, \dots, s_{i,N}$ (with temperature scaling) act as logits. Applying softmax turns them into a conditional probability distribution over texts:
+\[
+p(\text{text } j \mid \text{image } i) = \frac{e^{s_{i,j}}}{\sum_{k=1}^{N} e^{s_{i,k}}}
+\]
+Intuitively, this is the model's prediction: “Given image $i$, how likely is text $j$ to be the correct match?”  
+Similarly, for a fixed text $j$, we have:
+\[
+p(\text{image } i \mid \text{text } j) = \frac{e^{s_{i,j}}}{\sum_{k=1}^{N} e^{s_{k,j}}}
+\]
+\end{insightblock}
+\end{frame}
+
+\begin{frame}{CLIP training objective | Contrastive learning - Loss function (continued)}
+We want the probability of correct pairs to be high simultaneously in both directions (image→text and text→image). Thus, the training objective is equivalent to maximizing the joint log-likelihood of correct pairs in both directions:
+\[
+\arg\max_{\theta_I,\theta_T} \; \prod_{i=1}^{N} p(\text{text}_i \mid \text{image}_i; \theta) \cdot p(\text{image}_i \mid \text{text}_i; \theta)
+\]
+
+Equivalently, maximizing the sum of log-likelihoods:
+\[
+\arg\max_{\theta_I,\theta_T} \; \sum_{i=1}^{N} \left( \log p(\text{text}_i \mid \text{image}_i) + \log p(\text{image}_i \mid \text{text}_i) \right)
+\]
+\[
+\Leftrightarrow \arg\min_{\theta_I,\theta_T} \; -\sum_{i=1}^{N} \left( \log p(\text{text}_i \mid \text{image}_i) + \log p(\text{image}_i \mid \text{text}_i) \right)
+\]
+Apply softmax probabilities:
+\[
+\mathcal{L} = -\frac{1}{N}\sum_{i=1}^{N} \log \frac{e^{s_{i,i}}}{\sum_{j=1}^{N} e^{s_{i,j}}} - \frac{1}{N}\sum_{j=1}^{N} \log \frac{e^{s_{j,j}}}{\sum_{i=1}^{N} e^{s_{i,j}}}   
+\]
+\end{frame}
+
+\begin{frame}{CLIP training objective | Contrastive learning - Final loss function}
+Putting it all together, the final loss function is:
+\begin{highlightblock}{Loss function (symmetric cross-entropy)}
+\begin{itemize}
+    \item \textbf{Image → Text}: For each image $i$, we want the correct text $i$ to have probability $\to 1$.  
+    \[
+    \mathcal{L}_{\text{I2T}} = -\frac{1}{N}\sum_{i=1}^{N} \log \frac{e^{s_{i,i}}}{\sum_{j=1}^{N} e^{s_{i,j}}}
+    \]
+    \item \textbf{Text → Image}: For each text $j$, we want the correct image $j$ to have probability $\to 1$.  
+    \[
+    \mathcal{L}_{\text{T2I}} = -\frac{1}{N}\sum_{j=1}^{N} \log \frac{e^{s_{j,j}}}{\sum_{i=1}^{N} e^{s_{i,j}}}
+    \]
+    \item \textbf{Total loss}:  
+    \[
+    \mathcal{L} = \frac{1}{2}\bigl(\mathcal{L}_{\text{I2T}} + \mathcal{L}_{\text{T2I}}\bigr)
+    \]
+\end{itemize}
+\end{highlightblock}
+\end{frame}
+
+
+\begin{frame}{CLIP training objective | Optimal goal (mathematical proof)}
+
+\begin{insightblock}{Minimizing $\mathcal{L}$ drives embeddings to satisfy:}
+\[
+\forall i,\; \forall j \neq i:\qquad s_{i,i} \; \gg \; s_{i,j}
+\]
+That is, for every image $i$ and text $j$ with $j \neq i$:
+\begin{itemize}
+    \item Similarity of the correct pair $(i,i)$ is much larger than similarity of any incorrect pair $(i,j)$.
+\end{itemize}
+\end{insightblock}
+
+\begin{block}{Equivalent condition (softmax view)}
+    \vspace{0.04cm}
+For each $i$, the model assigns probability nearly $1$ to the correct text:
+\[
+\frac{e^{s_{i,i}}}{\sum_{j=1}^{N} e^{s_{i,j}}} \;\longrightarrow\; 1
+\]
+\end{block}
+
+\end{frame}
+
+
+\begin{frame}{CLIP training objective | Proof of optimal condition}
+
+
+\begin{proof}[Proof sketch]
+Consider the log-loss for a single image $i$:
+\[
+\mathcal{L}_i = -\log\left(\frac{e^{s_{i,i}}}{\sum_{j=1}^N e^{s_{i,j}}}\right) \in [0, +\infty)
+\]
+Let $p_i = \frac{e^{s_{i,i}}}{\sum_j e^{s_{i,j}}}$ (softmax probability).  
+Then $\mathcal{L}_i = -\log p_i$, minimized when $p_i \to 1$.
+
+The condition $p_i \to 1$ is equivalent to:
+\[
+e^{s_{i,i}} \gg \sum_{j\neq i} e^{s_{i,j}}
+\]
+Since there are $N-1$ negative terms, a sufficient condition is:
+\[
+s_{i,i} - s_{i,j} \to +\infty \quad \forall j \neq i
+\]
+This must hold simultaneously for all $i$. Hence the diagonal similarities dominate all off-diagonal ones.
+\end{proof}
+\end{frame}
+
+
+
+
+
+\begin{frame}{CLIP training objective | Contrastive learning - Conseqeuences of optimal condition}
+\begin{corollary}
+\vspace{0.04cm}
+The model pulls matched pairs together ($s_{i,i} \to 1$) and pushes unmatched pairs apart ($s_{i,j} \to -1$ up to scaling).
+\end{corollary}
+
+\begin{insightblock}{Ideal embedding space}
+In the ideal joint embedding space:
+\begin{itemize}
+    \item Each image $I_i$ and its matching text $T_i$ are mapped to the \textbf{same point} (or infinitely close).
+    \item Any mismatched pair $(I_i, T_j)$ with $i \neq j$ are mapped to \textbf{orthogonal} (or maximally separated) directions.
+    \item Formally: $I_i \cdot T_i = 1$ and $I_i \cdot T_j = 0$ for all $i \neq j$, up to temperature scaling.
+    \item This yields zero contrastive loss: $\mathcal{L} = 0$.
+\end{itemize}
+\end{insightblock}
+\end{frame}
+
+
+
+% ========================================
+% CLIP zero-shot in action
+% ========================================
+\begin{frame}{CLIP in action | Zero-shot classification}
+
+\begin{insightblock}{How to classify an image without training?}
+\begin{enumerate}
+    \item Define a set of class labels (e.g., "dog", "cat", "car", ...).
+    \item Turn each label into a text prompt: \textit{"a photo of a \{class\}"}.
+    \item Encode the image and all prompts using CLIP.
+    \item Compare image embedding with each text embedding (cosine similarity).
+    \item Predict the class with highest similarity.
+\end{enumerate}
+\end{insightblock}
+
+\begin{exampleblock}{Example}
+\vspace{0.04cm}
+Image of a husky $\rightarrow$ similarities: 
+\begin{itemize}
+    \item "a photo of a dog": $s = 0.9$
+    \item "a photo of a cat": $s = 0.2$
+    \item "a photo of a car": $s = 0.1$
+\end{itemize}
+$\rightarrow$ Predict \textbf{dog}.
+\end{exampleblock}
+
+\end{frame}
+
+
+
+\begin{frame}{CLIP limitations | Prompt engineering matters}
+
+\begin{warningblock}{Sensitivity to phrasing}
+\vspace{0.04cm}
+CLIP's zero-shot accuracy varies significantly with prompt wording.  
+Example: \texttt{"a photo of a \{class\}"} vs. \texttt{"a bad photo of a \{class\}"} can give different results.
+\end{warningblock}
+
+\begin{insightblock}{Solution: Prompt ensembling}
+\begin{itemize}
+    \item Use multiple prompt templates (e.g., 80 templates from original CLIP paper).
+    \item Average the text embeddings or average the similarity scores.
+    \item Significantly boosts robustness and accuracy.
+\end{itemize}
+\end{insightblock}
+
+\end{frame}
+
+
+\begin{frame}{CLIP limitations | What CLIP still struggles with}
+
+\begin{warningblock}{Known limitations}
+\begin{itemize}
+    \item \textbf{Fine-grained tasks}: Cannot distinguish between similar species (e.g., wolf vs. husky) or car models.
+    \item \textbf{Counting and spatial reasoning}: "How many objects?" or "Object A left of B" often fails.
+    \item \textbf{Out-of-distribution images}: Unusual poses, sketches, or cartoons may be misclassified.
+    \item \textbf{Social biases}: Inherits and amplifies biases from web data (e.g., gender-occupation stereotypes).
+\end{itemize}
+\end{warningblock}
+
+\end{frame}
+
+
+\begin{frame}{CLIP | Summary \& key takeaways}
+
+\begin{highlightblock}{What makes CLIP special?}
+\begin{itemize}
+    \item Learns visual concepts from \textbf{natural language} (400M image-text pairs).
+    \item Enables \textbf{zero-shot transfer} to new tasks without fine-tuning.
+    \item Serves as a backbone for generative models (DALL-E, Stable Diffusion).
+\end{itemize}
+\end{highlightblock}
+
+\begin{block}{Core technical insight}
+\vspace{0.04cm}
+Contrastive learning on \textbf{batch of (image, text) pairs} aligns modalities in a shared embedding space by maximizing diagonal similarity and minimizing off-diagonal.
+\end{block}
+
+\begin{exampleblock}{Further reading}
+    \vspace{0.04cm}
+Original CLIP paper: \url{https://arxiv.org/abs/2103.00020}  \\
+OpenAI CLIP blog: \url{https://openai.com/research/clip}
+\end{exampleblock}
+
+\end{frame}

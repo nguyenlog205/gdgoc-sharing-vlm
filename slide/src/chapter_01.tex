@@ -1,0 +1,184 @@
+\section{Problem Definition}
+
+% ========================================================
+% Revision - From traditional ML to Deep Learning
+% ========================================================
+% Revision: AI in general
+\begin{frame}{Revision: From traditional ML to Deep Learning}
+\begin{exampleblock}{Core idea}
+    \[
+    \boxed{f(x) = y}
+    \]
+    {
+        \centering
+        The function $f$ gets deeper, but the equation stays the same.
+    }
+    
+    \begin{itemize}
+        \item \textbf{Input}: Data (tabular features, images, text, etc)
+        \item \textbf{Output}: Prediction (class label, continuous value, generated content)
+    \end{itemize}
+\end{exampleblock}
+
+\begin{example}
+    \vspace{0.05cm}
+    With the same problem (e.g., email spam classification), we can use different approaches:
+    \begin{itemize}
+        \item \textbf{Traditional ML}: handcrafted features (word frequencies, email length) → Logistic Regression / SVM.
+        \item \textbf{Deep Learning}: raw email text → embedding layer → RNN/Transformer → spam probability.
+    \end{itemize}
+\end{example}
+\textit{We learn a mapping function $f$ from input $x$ to output $y$. Only the complexity of $f$ and the way we learn it have evolved.}
+\end{frame}
+
+% --------------------------------------------------
+% Revision: AI in NLP and CV
+\begin{frame}{Revision: AI in NLP}
+\begin{block}{Evolution of Natural Language Processing}
+    \begin{itemize}
+        \item \texttt{BoW \& TF-IDF} → sparse statistical features
+        \item \texttt{Word2Vec / GloVe} → dense semantic embeddings
+        \item \texttt{RNN / LSTM / GRU} → sequential modeling with memory
+        \item \texttt{Transformer (BERT, GPT, T5)} → attention + scaling laws
+    \end{itemize}
+\end{block}
+
+\begin{block}{Core capabilities today}
+    \begin{itemize}
+        \item Text classification, named entity recognition
+        \item Machine translation, summarization
+        \item Conversational AI (ChatGPT, Claude)
+    \end{itemize}
+\end{block}
+
+\begin{alertblock}{Limitation}
+    \vspace{0.05cm}
+    NLP models process \textbf{text only}. They cannot \textit{see} images, read visual layouts, or understand spatial relationships from pixels.
+\end{alertblock}
+\end{frame}
+
+
+\begin{frame}{Revision: AI in Computer Vision}
+\begin{block}{Evolution of Computer Vision}
+    \begin{itemize}
+        \item \texttt{Handcrafted features} (HOG, SIFT, LBP) → engineered by humans
+        \item \texttt{CNN (AlexNet, VGG, ResNet, EfficientNet)} → learned hierarchical features
+        \item \texttt{Object detection (R-CNN, YOLO, SSD)} → locate + classify
+        \item \texttt{Vision Transformer (ViT, DINO)} → attention on image patches
+    \end{itemize}
+\end{block}
+\begin{block}{Core capabilities today}
+    \begin{itemize}
+        \item Image classification, semantic segmentation
+        \item Object detection, tracking
+        \item Face recognition, medical image analysis
+    \end{itemize}
+\end{block}
+\begin{alertblock}{Limitation}
+    \vspace{0.05cm}
+    CV models understand \textbf{pixels only}. They cannot read text in images (OCR is separate), follow natural language instructions, or answer \textit{"why"} questions about a scene.
+\end{alertblock}
+\end{frame}
+
+
+% The gap that VLMs fill
+\begin{frame}{The missing link}
+
+\begin{columns}[T]
+\column{0.45\textwidth}
+\centering
+\textbf{NLP} \\
+\includegraphics[width=0.7\textwidth]{img/chapter_01/vlm-example.png} \\
+\textit{Understands words, not pixels}
+
+\column{0.45\textwidth}
+\centering
+\textbf{CV} \\
+\includegraphics[width=0.7\textwidth]{img/chapter_01/vlm-example.png} \\
+\textit{Sees pixels, not language}
+\end{columns}
+
+\vspace{0.5cm}
+
+\begin{exampleblock}{Vision Language Models (VLMs)}
+    \vspace{0.05cm}
+    \centering
+    One model that processes \textbf{both} images and text \\
+    $\rightarrow$ image captioning, visual QA, robotics, GUI understanding.
+\end{exampleblock}
+
+\end{frame}
+
+
+% =========================================================
+% VLM definition
+% =========================================================
+\begin{frame}{What is a Vision Language Model (VLM)?}
+
+\begin{block}{High-level definition}
+    \vspace{0.05cm}
+    A \textbf{Vision Language Model (VLM)} is a model that can \textbf{process both images and text} as input, and produce text (or sometimes images) as output.
+\end{block}
+\begin{center}
+    \includegraphics[width=0.8\textwidth]{img/chapter_01/vlm-example.png}
+
+    \textit{Example: "What is happening in this image?" → "A dog catching a frisbee."}
+\end{center}
+
+\begin{exampleblock}{Not just \textit{image captioning}}
+    \vspace{0.05cm}
+    VLMs can answer questions, count objects, reason about spatial relationships, read text from images, and follow visual instructions.
+\end{exampleblock}
+
+\end{frame}
+
+\begin{frame}{Why VLMs matter?}
+
+\begin{block}{From single-modality to multi-modality}
+    \begin{itemize}
+        \item \textbf{Before:} NLP models (text only) + CV models (images only) – two separate worlds.
+        \item \textbf{Now:} One model that understands \textit{both} → unlocks tasks impossible before.
+    \end{itemize}
+\end{block}
+
+\begin{columns}[T]
+\column{0.45\textwidth}
+\alert{Real-world applications}
+\begin{itemize}
+    \item Visual assistants (talk about what you see)
+    \item Robotics (follow visual instructions)
+    \item GUI automation (understand screenshots)
+    \item Medical imaging + reports
+    \item Education (diagram explanation)
+\end{itemize}
+\column{0.45\textwidth}
+% \includegraphics[width=\textwidth]{example-image} \\
+% \small\textit{Example: "Which animal is standing behind the fence?"}
+\end{columns}
+\end{frame}
+
+\begin{frame}{The core insight – same math, different data}
+\begin{highlightblock}{Unifying principle}
+    {
+        \centering
+        \Large
+        \[
+        f(\text{image}, \text{text}) = \text{text}
+        \]
+    }
+    \normalsize
+Across architectues (from MLPs to transformer-based models), we fundamentally learn a mapping $f: \mathbb{X} \to \mathbb{Y}$. Analogously, VLMs broaden the input space to a multimodal union of \textbf{visual features (image pixels)} and \textbf{linguistic features (text tokens)}.
+\end{highlightblock}
+
+\vspace{0.3cm}
+\begin{block}{Why now?}
+    \vspace{0.05cm}
+    Three things converged:
+    \begin{enumerate}
+        \item Mature vision encoders (CLIP, ViT)
+        \item Powerful LLMs (GPT, LLaMA)
+        \item Large-scale image-text data (LAION, COCO)
+    \end{enumerate}
+\end{block}
+
+\end{frame}
